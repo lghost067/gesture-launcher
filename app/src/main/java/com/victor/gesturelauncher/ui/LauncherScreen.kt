@@ -50,7 +50,7 @@ fun LauncherScreen(vm: LauncherViewModel = viewModel()) {
     val context = LocalContext.current
 
     // Reload apps whenever the home screen is shown again
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refresh() }
+
 
     // A launcher has nowhere to go "back" to — just clear the search instead
     BackHandler { vm.onQueryChange("") }
