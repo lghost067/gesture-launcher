@@ -1,6 +1,11 @@
 package com.victor.gesturelauncher.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -9,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,15 +23,20 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,13 +46,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.victor.gesturelauncher.data.AppInfo
 import com.victor.gesturelauncher.data.launchApp
 import com.victor.gesturelauncher.data.openAppInfo
+import com.victor.gesturelauncher.gesture.GestureLayer
 
 @Composable
 fun LauncherScreen(vm: LauncherViewModel = viewModel()) {
@@ -49,10 +60,29 @@ fun LauncherScreen(vm: LauncherViewModel = viewModel()) {
     val query by vm.query.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Reload apps whenever the home screen is shown again
+    // --- Gesture mode (camera on/off) ---
+    var gestureMode by rememberSaveable { mutableStateOf(false) }
 
+    val cameraPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            gestureMode = true
+        } else {
+            Toast.makeText(context, "Camera permission is needed for gestures", Toast.LENGTH_SHORT).show()
+        }
+    }
 
-    // A launcher has nowhere to go "back" to — just clear the search instead
+    fun toggleGestures() {
+        when {
+            gestureMode -> gestureMode = false
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED -> gestureMode = true
+            else -> cameraPermission.launch(Manifest.permission.CAMERA)
+        }
+    }
+
+    // A launcher has nowhere to go "back" to, so just clear the search instead
     BackHandler { vm.onQueryChange("") }
 
     Box(
@@ -63,18 +93,30 @@ fun LauncherScreen(vm: LauncherViewModel = viewModel()) {
             .imePadding()
     ) {
         Column(Modifier.fillMaxSize()) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = vm::onQueryChange,
-                placeholder = { Text("Search apps") },
-                singleLine = true,
-                shape = RoundedCornerShape(24.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+            ) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = vm::onQueryChange,
+                    placeholder = { Text("Search apps") },
+                    singleLine = true,
+                    shape = RoundedCornerShape(24.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(8.dp))
+                // Gesture mode toggle
+                FilledIconToggleButton(
+                    checked = gestureMode,
+                    onCheckedChange = { toggleGestures() }
+                ) {
+                    Text("🖐")
+                }
+            }
 
-            // Step 2+ hooks in here: the gesture cursor will drive scrolling/selecting on this grid
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 84.dp),
                 contentPadding = PaddingValues(12.dp),
@@ -90,6 +132,9 @@ fun LauncherScreen(vm: LauncherViewModel = viewModel()) {
                 }
             }
         }
+
+        // Hand cursor drawn on top of everything
+        GestureLayer(enabled = gestureMode)
     }
 }
 

@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Front camera for hand tracking (optional, so phones without one can still install) -->
+    <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+    <uses-permission android:name="android.permission.CAMERA" />
+
     <!-- Android 11+ hides other apps by default. This lets us see every app
          that has a launcher icon (no need for the scary QUERY_ALL_PACKAGES). -->
     <queries>

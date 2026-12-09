@@ -12,15 +12,18 @@ android {
         applicationId = "com.victor.gesturelauncher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -36,6 +39,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // Keep the hand-tracking model uncompressed so MediaPipe can load it directly
+    androidResources {
+        noCompress += "task"
     }
 }
 
@@ -54,5 +62,10 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
 
-    // Step 2 (gesture tracking) will add CameraX + MediaPipe here.
+    // Step 2: camera + hand tracking
+    val cameraxVersion = "1.4.1"
+    implementation("androidx.camera:camera-core:$cameraxVersion")
+    implementation("androidx.camera:camera-camera2:$cameraxVersion")
+    implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
+    implementation("com.google.mediapipe:tasks-vision:0.10.20")
 }
